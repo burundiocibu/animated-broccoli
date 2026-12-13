@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Austin → Oak Harbor Pass & Route Monitor</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-hover: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 40px;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      padding: 18px 16px 14px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .refresh-btn {
+      background: var(--accent-dark);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .refresh-btn:active {
+      opacity: 0.8;
+      transform: scale(0.98);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .tab-btn {
+      background: var(--bg);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+
+    main {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 14px 14px 0;
+    }
+
+    .notice-banner {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: var(--radius);
+      padding: 11px 13px;
+      font-size: 0.8rem;
+      color: #fde68a;
+      margin-bottom: 14px;
+    }
+
+    .notice-banner strong {
+      color: #fbbf24;
+    }
+
+    .route-summary-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .route-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 0.78rem;
+    }
+
+    .pill {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .corridor-text {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .map-link-btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      background: #2563eb;
+      color: #fff;
+      text-decoration: none;
+      padding: 11px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.88rem;
+    }
+
+    .section-title {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin: 18px 0 8px 2px;
+      font-weight: 700;
+    }
+
+    .pass-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .pass-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .pass-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .pass-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .target-day-pill {
+      display: inline-block;
+      margin-top: 6px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .weather-badge {
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      white-space: nowrap;
+      background: rgba(148, 163, 184, 0.15);
+      color: var(--text-muted);
+    }
+
+    .wx-clear {
+      background: rgba(34, 197, 94, 0.16);
+      color: #4ade80;
+    }
+
+    .wx-wind {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+    }
+
+    .wx-snow {
+      background: rgba(239, 68, 68, 0.2);
+      color: #f87171;
+    }
+
+    .wx-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 11px;
+      background: rgba(15, 23, 42, 0.55);
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: 1px solid rgba(51, 65, 85, 0.6);
+    }
+
+    .wx-cell {
+      text-align: center;
+    }
+
+    .wx-label {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .wx-val {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .hourly-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      margin-top: 10px;
+      padding-bottom: 2px;
+    }
+
+    .hr-slot {
+      flex: 1;
+      min-width: 68px;
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid rgba(51, 65, 85, 0.5);
+      border-radius: 8px;
+      padding: 6px 5px;
+      text-align: center;
+      font-size: 0.71rem;
+    }
+
+    .hr-slot.highlight-window {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(56, 189, 248, 0.1);
+    }
+
+    .hr-slot strong {
+      display: block;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+
+    .dot-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .dot-btn {
+      flex: 1;
+      min-width: 130px;
+      text-align: center;
+      background: var(--surface-hover);
+      color: var(--text);
+      border: 1px solid var(--border);
+      text-decoration: none;
+      padding: 9px 10px;
+      border-radius: 9px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .dot-btn:active {
+      background: #334155;
+    }
+
+    .stop-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .day-badge {
+      background: var(--accent-dark);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.75rem;
+      padding: 5px 8px;
+      border-radius: 8px;
+      white-space: nowrap;
+      margin-top: 2px;
+    }
+
+    .stop-body h3 {
+      margin: 0;
+      font-size: 0.94rem;
+    }
+
+    .stop-body p {
+      margin: 4px 0 0;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .rig-checklist {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      margin-top: 16px;
+      font-size: 0.8rem;
+    }
+
+    .rig-checklist h3 {
+      margin: 0 0 8px;
+      font-size: 0.9rem;
+      color: var(--accent);
+    }
+
+    .rig-checklist ul {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--text-muted);
+    }
+
+    .rig-checklist li {
+      margin-bottom: 5px;
+    }
+
+    .status-footer {
+      text-align: center;
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div>
+      <h1>Austin → Oak Harbor Pass Monitor</h1>
+      <div class="subtitle">26' U-Haul + Tacoma Trailer • Dec 15–18, 2026</div>
+    </div>
+    <button class="refresh-btn" onclick="loadAllWeather()" id="refreshBtn">
+      <span>↻</span> Refresh Wx
+    </button>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" id="tab-northern" onclick="selectRoute('northern')">
+      Northern (WY) • 2,334 mi
+    </button>
+    <button class="tab-btn" id="tab-middle" onclick="selectRoute('middle')">
+      Middle (Vegas) • 2,511 mi
+    </button>
+  </div>
+</header>
+
+<main>
+  <div class="notice-banner">
+    <strong>Transit-Day Forecast Focus:</strong> Each pass card shows the forecast specifically for the <strong>exact day &amp; time window</strong> you are scheduled to cross that pass. Open in <strong>Safari</strong> (or a local HTML viewer) for live Open-Meteo telemetry, or tap any <strong>DOT</strong> button below for live road cameras and chain rules.
+  </div>
+
+  <div id="routeContainer"></div>
+
+  <div class="rig-checklist">
+    <h3>45'+ Non-Reversing Rig Reminders</h3>
+    <ul>
+      <li><strong>Fueling:</strong> Use Love's, Pilot/Flying J, TA, or Petro <em>RV/Auto-Gas</em> pull-through lanes (26' U-Haul takes regular unleaded, not diesel).</li>
+      <li><strong>Chains Required:</strong> Keep compliant tire chains in the cab before reaching Oregon/Washington (I-84 Deadman Pass &amp; I-90 Snoqualmie Pass actively enforce traction/chain rules).</li>
+      <li><strong>Whidbey Island Approach:</strong> Take <strong>I-5 N Exit 230 → WA-20 W</strong> over Deception Pass Bridge; avoid the Mukilteo–Clinton ferry with a 45'+ trailer rig.</li>
+    </ul>
+  </div>
+
+  <div class="status-footer" id="lastUpdated">Ready • Transit-day pass weather via Open-Meteo API</div>
+</main>
+
+<script>
+  const ROUTES = {
+    northern: {
+      name: "Northern Route (via Wyoming)",
+      distance: "~2,334 miles",
+      estDrive: "~37 hrs wheel time (4 days)",
+      corridor: "US-84 W → I-27 N → US-87 N → I-25 N → I-80 W → I-84 W → I-82 W → I-90 W → I-5 N (Exit 230) → WA-20 W",
+      mapsUrl: "https://www.google.com/maps/dir/Austin,+TX,+USA/Raton+Pass/Cheyenne,+WY,+USA/Sherman/Rock+Springs,+WY,+USA/La+Grande,+OR,+USA/Deadman+Pass/Snoqualmie+Pass,+WA,+USA/Oak+Harbor,+WA,+USA/data=!4m60!4m59!1m5!1m1!19sChIJLwPMoJm1RIYRetVp1EtGm10!2m2!1d-97.7430608!2d30.267152999999997!1m5!1m1!19sChIJVZKRHqXkEIcRq17M939o4zo!2m2!1d-104.48665439999999!2d36.9911344!1m5!1m1!19sChIJk-9zLnY4b4cRKy2Xj0EwCrE!2m2!1d-104.8211901!2d41.1347435!1m5!1m1!19sChIJF4nU4LDDaIcRxqBq1ywt2Sk!2m2!1d-105.3508181!2d41.0977612!1m5!1m1!19sChIJGYvC9ehYWocRcDcwJ4H-JQc!2m2!1d-109.2029043!2d41.587464399999995!1m5!1m1!19sChIJm9pvTE5jo1QRjiu3cNe7Rhk!2m2!1d-118.08771879999999!2d45.3245771!1m5!1m1!19sChIJi_eDgn8Do1QR5txbRN5-A1A!2m2!1d-118.5038555!2d45.6009636!1m5!1m1!19sChIJs39hJNl5mlQRefYnW-6iQ3Q!2m2!1d-121.4000942!2d47.3923346!1m5!1m1!19sChIJ55lMneJhhVQRHwv_XjEGqYo!2m2!1d-122.6484205!2d48.288294699999994!2m3!6e0!7e2!8j1797318000!3e0",
+      passes: [
+        {
+          id: "raton",
+          name: "Raton Pass (NM/CO)",
+          highway: "I-25 • 7,834 ft",
+          targetDate: "2026-12-16",
+          targetLabel: "Expected Transit: Wed, Dec 16 (Morning)",
+          expectedHours: [7, 8, 9],
+          lat: 36.9911,
+          lon: -104.4867,
+          dots: [
+            { label: "NMDOT NMRoads", url: "https://www.nmroads.com/" },
+            { label: "CDOT COtrip", url: "https://www.cotrip.org/" }
+          ]
+        },
+        {
+          id: "sherman",
+          name: "Sherman Summit & I-80 WY",
+          highway: "I-80 • 8,640 ft",
+          targetDate: "2026-12-16",
+          targetLabel: "Expected Transit: Wed, Dec 16 (Midday / Afternoon)",
+          expectedHours: [12, 13, 14, 15],
+          lat: 41.0978,
+          lon: -105.3508,
+          dots: [
+            { label: "WYDOT Dist 1 (East)", url: "https://www.wyoroad.info/highway/conditions/dist1.html" },
+            { label: "WYDOT Dist 3 (West)", url: "https://www.wyoroad.info/highway/conditions/dist3.html" }
+          ]
+        },
+        {
+          id: "deadman",
+          name: "Deadman Pass / Cabbage Hill (OR)",
+          highway: "I-84 • 3,624 ft",
+          targetDate: "2026-12-18",
+          targetLabel: "Expected Transit: Fri, Dec 18 (Morning)",
+          expectedHours: [7, 8, 9],
+          lat: 45.6010,
+          lon: -118.5039,
+          dots: [
+            { label: "ODOT TripCheck Pass", url: "https://tripcheck.com/Pages/Mountain-Passes/cabbage-hill-deadman-pass" }
+          ]
+        },
+        {
+          id: "snoqualmie",
+          name: "Snoqualmie Pass (WA)",
+          highway: "I-90 • 3,022 ft",
+          targetDate: "2026-12-18",
+          targetLabel: "Expected Transit: Fri, Dec 18 (Early Afternoon)",
+          expectedHours: [12, 13, 14],
+          lat: 47.3923,
+          lon: -121.4001,
+          dots: [
+            { label: "WSDOT Snoqualmie", url: "https://www.wsdot.com/traffic/passes/snoqualmie/" }
+          ]
+        }
+      ],
+      stops: [
+        {
+          day: "Night 1 • Dec 15",
+          city: "Raton, NM (~635 mi)",
+          note: "Stay near I-25 Exit 450/451 along wide commercial frontage road / Love's Travel Stop corridor. Backup: Dumas or Dalhart, TX (~550–585 mi)."
+        },
+        {
+          day: "Night 2 • Dec 16",
+          city: "Rock Springs, WY (~630 mi)",
+          note: "Interstate-adjacent hotels along I-80 exits with large commercial/truck-friendly perimeter lots."
+        },
+        {
+          day: "Night 3 • Dec 17",
+          city: "La Grande, OR (~600 mi)",
+          note: "Stay near I-84 Exit 261 / Island Ave retail & Flying J corridor at the base of the Blue Mountains (or push 50 mi to Pendleton if pass is dry)."
+        },
+        {
+          day: "Arrival • Dec 18",
+          city: "Oak Harbor, WA (~440 mi)",
+          note: "Cross Deadman Pass & Snoqualmie Pass in daylight, then I-5 N Exit 230 → WA-20 W over Deception Pass Bridge."
+        }
+      ]
+    },
+    middle: {
+      name: "Middle Route (via Las Vegas)",
+      distance: "~2,511 miles",
+      estDrive: "~39 hrs wheel time (4 days)",
+      corridor: "US-84 W → I-27 N → I-40 W → US-93 N → I-84 W → I-82 W → I-90 W → I-5 N (Exit 230) → WA-20 W",
+      mapsUrl: "https://www.google.com/maps/dir/Austin,+TX,+USA/Campbell+Pass/Las+Vegas,+NV,+USA/Connors+Pass/Twin+Falls,+ID,+USA/Deadman+Pass/Snoqualmie+Pass,+WA,+USA/Oak+Harbor,+WA,+USA/data=!4m54!4m53!1m5!1m1!19sChIJLwPMoJm1RIYRetVp1EtGm10!2m2!1d-97.7430608!2d30.267152999999997!1m5!1m1!19sChIJcYQoMBORJIcRzO_ci6bE-H8!2m2!1d-108.30833299999999!2d35.421943999999996!1m5!1m1!19sChIJ0X31pIK3voARo3mz1ebVzDo!2m2!1d-115.13910089999999!2d36.171563!1m5!1m1!19sChIJS3zhbL8RsYARWCl-h1knU2M!2m2!1d-114.64695289999999!2d39.039387999999995!1m5!1m1!19sChIJr26yxaSjrFQRqsH4LOx3yyQ!2m2!1d-114.4700518!2d42.555838099999995!1m5!1m1!19sChIJi_eDgn8Do1QR5txbRN5-A1A!2m2!1d-118.5038555!2d45.6009636!1m5!1m1!19sChIJs39hJNl5mlQRefYnW-6iQ3Q!2m2!1d-121.4000942!2d47.3923346!1m5!1m1!19sChIJ55lMneJhhVQRHwv_XjEGqYo!2m2!1d-122.6484205!2d48.288294699999994!2m3!6e0!7e2!8j1797318000!3e0",
+      passes: [
+        {
+          id: "campbell",
+          name: "Campbell Pass / Continental Divide (NM)",
+          highway: "I-40 • 7,275 ft",
+          targetDate: "2026-12-16",
+          targetLabel: "Expected Transit: Wed, Dec 16 (Morning)",
+          expectedHours: [8, 9, 10],
+          lat: 35.4219,
+          lon: -108.3083,
+          dots: [
+            { label: "NMDOT NMRoads", url: "https://www.nmroads.com/" }
+          ]
+        },
+        {
+          id: "connors",
+          name: "Connors Pass (NV)",
+          highway: "US-93 • 7,729 ft",
+          targetDate: "2026-12-17",
+          targetLabel: "Expected Transit: Thu, Dec 17 (Late Morning)",
+          expectedHours: [10, 11, 12],
+          lat: 39.0394,
+          lon: -114.6470,
+          dots: [
+            { label: "NDOT NV 511 Roads", url: "https://www.nvroads.com/roadconditions" },
+            { label: "NDOT Cameras", url: "https://www.dot.nv.gov/travel-info/road-conditions/traffic-cameras" }
+          ]
+        },
+        {
+          id: "deadman",
+          name: "Deadman Pass / Cabbage Hill (OR)",
+          highway: "I-84 • 3,624 ft",
+          targetDate: "2026-12-18",
+          targetLabel: "Expected Transit: Fri, Dec 18 (Late Morning)",
+          expectedHours: [10, 11, 12],
+          lat: 45.6010,
+          lon: -118.5039,
+          dots: [
+            { label: "ODOT TripCheck Pass", url: "https://tripcheck.com/Pages/Mountain-Passes/cabbage-hill-deadman-pass" }
+          ]
+        },
+        {
+          id: "snoqualmie",
+          name: "Snoqualmie Pass (WA)",
+          highway: "I-90 • 3,022 ft",
+          targetDate: "2026-12-18",
+          targetLabel: "Expected Transit: Fri, Dec 18 (Afternoon)",
+          expectedHours: [14, 15, 16],
+          lat: 47.3923,
+          lon: -121.4001,
+          dots: [
+            { label: "WSDOT Snoqualmie", url: "https://www.wsdot.com/traffic/passes/snoqualmie/" }
+          ]
+        }
+      ],
+      stops: [
+        {
+          day: "Night 1 • Dec 15",
+          city: "Santa Rosa or Albuquerque, NM (~580–695 mi)",
+          note: "Stay along I-40 frontage roads. Santa Rosa has easy small-town truck lots; west-side Albuquerque (Exit 149/153) avoids morning rush hour."
+        },
+        {
+          day: "Night 2 • Dec 16",
+          city: "North Las Vegas, NV (~575 mi)",
+          note: "Stay off-Strip near I-15 / US-93 on the north side (Aliante / Apex exits) with wide casino/RV lots rather than Strip parking structures."
+        },
+        {
+          day: "Night 3 • Dec 17",
+          city: "Boise, ID or Ontario, OR (~630–685 mi)",
+          note: "Long day on 2-lane US-93 N. Stay along I-84 exits with large retail or travel-center perimeter lots."
+        },
+        {
+          day: "Arrival • Dec 18",
+          city: "Oak Harbor, WA (~535–580 mi)",
+          note: "Cross Deadman Pass & Snoqualmie Pass, then I-5 N Exit 230 → WA-20 W over Deception Pass Bridge."
+        }
+      ]
+    }
+  };
+
+  let currentRoute = "northern";
+  let weatherCache = {};
+
+  function selectRoute(key) {
+    currentRoute = key;
+    document.getElementById("tab-northern").classList.toggle("active", key === "northern");
+    document.getElementById("tab-middle").classList.toggle("active", key === "middle");
+    renderRoute();
+  }
+
+  function decodeWeatherCode(code) {
+    if (code === 0) return { label: "Clear", cls: "wx-clear" };
+    if ([1, 2, 3].includes(code)) return { label: "Partly Cloudy", cls: "wx-clear" };
+    if ([45, 48].includes(code)) return { label: "Fog / Riming", cls: "wx-wind" };
+    if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) return { label: "Rain / Wet", cls: "wx-wind" };
+    if ([56, 57, 66, 67].includes(code)) return { label: "Freezing Rain", cls: "wx-snow" };
+    if ([71, 73, 75, 77, 85, 86].includes(code)) return { label: "Snow", cls: "wx-snow" };
+    if ([95, 96, 99].includes(code)) return { label: "Storm", cls: "wx-snow" };
+    return { label: "Check DOT", cls: "" };
+  }
+
+  function formatHourLabel(hour24) {
+    if (hour24 === 0) return "12 AM";
+    if (hour24 === 12) return "12 PM";
+    return hour24 > 12 ? `${hour24 - 12} PM` : `${hour24} AM`;
+  }
+
+  function renderRoute() {
+    const r = ROUTES[currentRoute];
+    const container = document.getElementById("routeContainer");
+
+    let passesHtml = r.passes.map(p => {
+      const wx = weatherCache[p.id];
+      let badgeHtml = `<span class="weather-badge">Loading…</span>`;
+      let metricsHtml = `
+        <div class="wx-grid">
+          <div class="wx-cell"><div class="wx-label">High / Low</div><div class="wx-val">--° / --°F</div></div>
+          <div class="wx-cell"><div class="wx-label">Max Wind / Gust</div><div class="wx-val">-- mph</div></div>
+          <div class="wx-cell"><div class="wx-label">Snow / Precip</div><div class="wx-val">--</div></div>
+        </div>
+      `;
+      let hourlyHtml = "";
+
+      if (wx && wx.error) {
+        badgeHtml = `<span class="weather-badge wx-wind">Offline / Blocked</span>`;
+        metricsHtml = `
+          <div style="font-size:0.78rem; color:#94a3b8; margin-top:9px;">
+            Live weather fetch unavailable in offline/sandbox viewer — tap the DOT button below to view live cameras &amp; chain rules in Safari.
+          </div>
+        `;
+      } else if (wx && wx.daily && wx.daily.time) {
+        const dayIdx = wx.daily.time.indexOf(p.targetDate);
+        if (dayIdx !== -1) {
+          const dCode = decodeWeatherCode(wx.daily.weather_code[dayIdx]);
+          const hi = Math.round(wx.daily.temperature_2m_max[dayIdx]);
+          const lo = Math.round(wx.daily.temperature_2m_min[dayIdx]);
+          const maxWind = Math.round(wx.daily.wind_speed_10m_max[dayIdx]);
+          const maxGust = Math.round(wx.daily.wind_gusts_10m_max[dayIdx]);
+          const snowSum = wx.daily.snowfall_sum ? wx.daily.snowfall_sum[dayIdx] : 0;
+          const precipProb = wx.daily.precipitation_probability_max ? wx.daily.precipitation_probability_max[dayIdx] : null;
+
+          const isHighWind = maxGust >= 35 || maxWind >= 25;
+          const badgeCls = dCode.cls === "wx-snow" ? "wx-snow" : (isHighWind ? "wx-wind" : dCode.cls);
+          const badgeText = dCode.cls === "wx-snow"
+            ? dCode.label
+            : (isHighWind ? `Windy • ${dCode.label}` : dCode.label);
+
+          badgeHtml = `<span class="weather-badge ${badgeCls}">${badgeText}</span>`;
+
+          const precipDisplay = snowSum > 0
+            ? `${snowSum.toFixed(1)}" snow`
+            : (precipProb !== null ? `${precipProb}% chance` : `${wx.daily.precipitation_sum[dayIdx]}"`);
+
+          metricsHtml = `
+            <div class="wx-grid">
+              <div class="wx-cell">
+                <div class="wx-label">Transit Day Hi / Lo</div>
+                <div class="wx-val">${hi}° / ${lo}°F</div>
+              </div>
+              <div class="wx-cell">
+                <div class="wx-label">Peak Wind / Gust</div>
+                <div class="wx-val">${maxWind} / ${maxGust} mph</div>
+              </div>
+              <div class="wx-cell">
+                <div class="wx-label">Snow / Precip</div>
+                <div class="wx-val">${precipDisplay}</div>
+              </div>
+            </div>
+          `;
+
+          // Hourly breakdown for daytime travel hours (6 AM to 6 PM) on the target transit date
+          if (wx.hourly && wx.hourly.time) {
+            const targetHours = [6, 8, 10, 12, 14, 16, 18];
+            const slots = targetHours.map(hr => {
+              const hrStr = `${p.targetDate}T${String(hr).padStart(2, "0")}:00`;
+              const hIdx = wx.hourly.time.indexOf(hrStr);
+              if (hIdx === -1) return "";
+              const hCode = decodeWeatherCode(wx.hourly.weather_code[hIdx]);
+              const hTemp = Math.round(wx.hourly.temperature_2m[hIdx]);
+              const hWind = Math.round(wx.hourly.wind_speed_10m[hIdx]);
+              const hGust = Math.round(wx.hourly.wind_gusts_10m[hIdx]);
+              const isExpected = p.expectedHours && p.expectedHours.includes(hr);
+              return `
+                <div class="hr-slot ${isExpected ? "highlight-window" : ""}">
+                  <strong>${formatHourLabel(hr)}</strong>
+                  <div>${hCode.label}</div>
+                  <div>${hTemp}°F</div>
+                  <div style="color:#94a3b8;">${hWind}G${hGust}</div>
+                </div>
+              `;
+            }).filter(Boolean).join("");
+
+            if (slots) {
+              hourlyHtml = `<div class="hourly-strip">${slots}</div>`;
+            }
+          }
+        } else {
+          badgeHtml = `<span class="weather-badge">Date Out of Range</span>`;
+        }
+      }
+
+      const dotButtons = p.dots.map(d =>
+        `<a class="dot-btn" href="${d.url}" target="_blank" rel="noopener noreferrer">📷 ${d.label} ↗</a>`
+      ).join("");
+
+      return `
+        <div class="pass-card">
+          <div class="pass-header">
+            <div>
+              <h3 class="pass-title">${p.name}</h3>
+              <div class="pass-sub">${p.highway}</div>
+              <div class="target-day-pill">📅 ${p.targetLabel}</div>
+            </div>
+            ${badgeHtml}
+          </div>
+          ${metricsHtml}
+          ${hourlyHtml}
+          <div class="dot-links">${dotButtons}</div>
+        </div>
+      `;
+    }).join("");
+
+    const stopsHtml = r.stops.map(s => `
+      <div class="stop-card">
+        <div class="day-badge">${s.day}</div>
+        <div class="stop-body">
+          <h3>${s.city}</h3>
+          <p>${s.note}</p>
+        </div>
+      </div>
+    `).join("");
+
+    container.innerHTML = `
+      <div class="route-summary-card">
+        <div class="route-meta">
+          <span class="pill">${r.distance}</span>
+          <span class="pill">${r.estDrive}</span>
+        </div>
+        <div class="corridor-text">${r.corridor}</div>
+        <a class="map-link-btn" href="${r.mapsUrl}" target="_blank" rel="noopener noreferrer">
+          🗺️ Open Full Route in Google Maps ↗
+        </a>
+      </div>
+
+      <div class="section-title">Transit-Day Pass Forecasts &amp; DOT Feeds</div>
+      ${passesHtml}
+
+      <div class="section-title">4-Day Pacing &amp; Pull-Through Hotel Stops</div>
+      ${stopsHtml}
+    `;
+  }
+
+  async function fetchPassWeather(pass) {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${pass.lat}&longitude=${pass.lon}&hourly=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=8`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return await res.json();
+  }
+
+  async function loadAllWeather() {
+    const btn = document.getElementById("refreshBtn");
+    btn.disabled = true;
+    btn.innerHTML = "<span>↻</span> Updating…";
+
+    const uniquePasses = {};
+    Object.values(ROUTES).forEach(r => {
+      r.passes.forEach(p => { uniquePasses[p.id] = p; });
+    });
+
+    await Promise.all(Object.values(uniquePasses).map(async (pass) => {
+      try {
+        const data = await fetchPassWeather(pass);
+        weatherCache[pass.id] = data;
+      } catch (err) {
+        weatherCache[pass.id] = { error: true };
+      }
+    }));
+
+    renderRoute();
+    const now = new Date();
+    document.getElementById("lastUpdated").textContent =
+      "Last weather check: " + now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + " • Highlighted hours = expected crossing window";
+    btn.disabled = false;
+    btn.innerHTML = "<span>↻</span> Refresh Wx";
+  }
+
+  renderRoute();
+  loadAllWeather();
+</script>
+</body>
+</html>
